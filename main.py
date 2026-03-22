@@ -1,5 +1,8 @@
 import sys
+from pathlib import Path
+
 from PySide6.QtGui import QAction, QCloseEvent, QIcon
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -15,6 +18,8 @@ class StickyNoteWindow(QMainWindow):
 
         self.setWindowTitle("Zen Notes")
         self.resize(380, 320)
+
+        self.notes_path = Path.home() / ".local/share/zen-notes/notes.txt"
 
         self.editor = QPlainTextEdit()
         self.editor.setStyleSheet("""
@@ -51,6 +56,31 @@ class StickyNoteWindow(QMainWindow):
         self.tray_icon.activated.connect(self.on_tray_activated)
         self.tray_icon.show()
 
+        self.save_timer = QTimer(self)
+        self.save_timer.setSingleShot(True)
+        self.save_timer.timeout.connect(self.save_note)
+
+        self.editor.textChanged.connect(self.schedule_save)
+
+        self.load_note()
+
+    def load_note(self):
+        if self.notes_path.exists():
+            try:
+                self.editor.setPlainText(self.notes_path.read_text(encoding="utf-8"))
+            except Exception as e:
+                print(f"Failed to load note: {e}")
+
+    def save_note(self):
+        try:
+            self.notes_path.parent.mkdir(parents=True, exist_ok=True)
+            self.notes_path.write_text(self.editor.toPlainText(), encoding="utf-8")
+        except Exception as e:
+            print(f"Failed to save note: {e}")
+
+    def schedule_save(self):
+        self.save_timer.start(400)
+
     def showEvent(self, event):
         super().showEvent(event)
 
@@ -62,6 +92,7 @@ class StickyNoteWindow(QMainWindow):
         self.move(x, y)
 
     def closeEvent(self, event: QCloseEvent):
+        self.save_note()
         self.hide()
         event.ignore()
 
@@ -78,6 +109,7 @@ class StickyNoteWindow(QMainWindow):
             self.show_and_raise()
 
     def exit_app(self):
+        self.save_note()
         self.tray_icon.hide()
         QApplication.quit()
 
