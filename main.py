@@ -12,6 +12,11 @@ from PySide6.QtWidgets import (
 )
 
 
+def resource_path(filename: str) -> str:
+    base_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return str(base_path / filename)
+
+
 class StickyNoteWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -19,7 +24,7 @@ class StickyNoteWindow(QMainWindow):
         self.setWindowTitle("Zen Notes")
         self.resize(380, 320)
 
-        self.notes_path = Path.home() / ".local/share/zen-notes/notes.txt"
+        self.notes_path = Path.home() / ".local" / "share" / "zen-notes" / "notes.txt"
 
         self.editor = QPlainTextEdit()
         self.editor.setStyleSheet("""
@@ -40,7 +45,7 @@ class StickyNoteWindow(QMainWindow):
         """)
 
         self.tray_icon = QSystemTrayIcon(self)
-        self.tray_icon.setIcon(QIcon("sticky.png"))
+        self.tray_icon.setIcon(QIcon(resource_path("sticky.png")))
 
         tray_menu = QMenu()
 
@@ -114,7 +119,12 @@ class StickyNoteWindow(QMainWindow):
         QApplication.quit()
 
 
-app = QApplication(sys.argv)
-window = StickyNoteWindow()
-window.show()
-sys.exit(app.exec())
+def main():
+    app = QApplication(sys.argv)
+    window = StickyNoteWindow()
+    window.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
